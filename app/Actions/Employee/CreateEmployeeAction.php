@@ -6,13 +6,8 @@ use App\Models\Employee;
 
 class CreateEmployeeAction
 {
-    public function execute(array $data)
+    public function execute()
     {
-        $employee = Employee::create($data);
-        return [
-            'success' => (bool)$employee,
-            'employee' => $employee,
-            'message' => $employee ? 'Employee created successfully.' : 'Failed to create employee.',
-        ];
+        return [];
     }
 }

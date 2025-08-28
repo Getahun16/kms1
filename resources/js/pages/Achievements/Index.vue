@@ -95,16 +95,28 @@ const deleteForm = useForm({});
 
 const columns = computed(() => [
     createColumn("title", "Title", { sortable: true, searchable: true }),
-    createColumn("description", "Description", { sortable: false, searchable: true }),
+    createColumn("description", "Description", {
+        sortable: false,
+        searchable: true,
+    }),
     createColumn("employee", "Employee", {
         sortable: false,
         searchable: false,
         render: (employee: Employee | undefined) =>
             employee ? `${employee.first_name} ${employee.last_name}` : "",
     }),
-    createColumn("achievement_year", "Year", { sortable: true, searchable: false }),
-    createColumn("formatted_date", "Date Awarded", { sortable: true, searchable: false }),
-    createColumn("time_since_awarded", "Time Since Awarded", { sortable: false, searchable: false }),
+    createColumn("achievement_year", "Year", {
+        sortable: true,
+        searchable: false,
+    }),
+    createColumn("formatted_date", "Date Awarded", {
+        sortable: true,
+        searchable: false,
+    }),
+    createColumn("time_since_awarded", "Time Since Awarded", {
+        sortable: false,
+        searchable: false,
+    }),
 ]);
 
 const actions = computed(() => [
@@ -113,14 +125,16 @@ const actions = computed(() => [
         icon: Eye,
         variant: "outline" as const,
         tooltip: "View achievement",
-        onClick: (item: Achievement) => router.visit(route("achievements.show", item.id)),
+        onClick: (item: Achievement) =>
+            router.visit(route("achievements.show", item.id)),
     },
     {
         label: "Edit",
         icon: Edit,
         variant: "outline" as const,
         tooltip: "Edit achievement",
-        onClick: (item: Achievement) => router.visit(route("achievements.edit", item.id)),
+        onClick: (item: Achievement) =>
+            router.visit(route("achievements.edit", item.id)),
         class: "text-blue-600 hover:text-blue-700 border-blue-200 hover:border-blue-300",
     },
     {
@@ -188,7 +202,10 @@ function confirmBulkDelete() {
     );
 }
 
-const handleBulkAction = (data: { action: string; selectedRows: Achievement[] }) => {
+const handleBulkAction = (data: {
+    action: string;
+    selectedRows: Achievement[];
+}) => {
     selectedItemsForBulkDelete.value = data.selectedRows;
     if (data.action === "delete") {
         bulkDeleteDialogOpen.value = true;
@@ -201,9 +218,13 @@ const handleBulkAction = (data: { action: string; selectedRows: Achievement[] })
     <AppLayout :breadcrumbs="breadcrumbs">
         <div class="space-y-6 p-6">
             <!-- Header (Responsive) -->
-            <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div
+                class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between"
+            >
                 <div>
-                    <h1 class="text-2xl font-semibold text-gray-900 dark:text-gray-100">
+                    <h1
+                        class="text-2xl font-semibold text-gray-900 dark:text-gray-100"
+                    >
                         Achievements
                     </h1>
                     <p class="text-gray-600 dark:text-gray-400">
@@ -222,105 +243,184 @@ const handleBulkAction = (data: { action: string; selectedRows: Achievement[] })
             </div>
 
             <!-- Table -->
-            <ServerDataTable
-                :data="props.achievements.data"
-                :columns="columns"
-                :actions="actions"
-                :bulk-actions="bulkActions"
-                :total-records="props.achievements.meta.count"
-                :current-page="props.achievements.meta.current_page"
-                :loading="loading"
-                :default-rows-per-page="props.achievements.meta.per_page"
-                searchable
-                sortable
-                paginator
-                filterable
-                exportable
-                selection-mode="multiple"
-                @search="handleSearch"
-                @sort="handleSort"
-                @page-change="handlePageChange"
-                @filter="handleFilter"
-                @clear-filters="handleClearFilters"
-                @refresh="handleRefresh"
-                @bulk-action="handleBulkAction"
-            />
+            <div>
+                <ServerDataTable
+                    :data="props.achievements.data"
+                    :columns="columns"
+                    :actions="actions"
+                    :bulk-actions="bulkActions"
+                    :total-records="props.achievements.meta.count"
+                    :current-page="props.achievements.meta.current_page"
+                    :loading="loading"
+                    :default-rows-per-page="props.achievements.meta.per_page"
+                    searchable
+                    sortable
+                    paginator
+                    filterable
+                    exportable
+                    selection-mode="multiple"
+                    @search="handleSearch"
+                    @sort="handleSort"
+                    @page-change="handlePageChange"
+                    @filter="handleFilter"
+                    @clear-filters="handleClearFilters"
+                    @refresh="handleRefresh"
+                    @bulk-action="handleBulkAction"
+                />
+            </div>
+
+            <!-- Dialogs -->
+            <div>
+                <!-- Single Delete Dialog -->
+                <Dialog v-model:open="deleteDialogOpen">
+                    <DialogContent class="sm:max-w-md">
+                        <DialogHeader>
+                            <DialogTitle class="flex items-center space-x-2">
+                                <Trash2 class="h-5 w-5 text-red-500" />
+                                <span>Delete Achievement</span>
+                            </DialogTitle>
+                            <DialogDescription>
+                                Are you sure you want to delete this
+                                achievement? This action cannot be undone.
+                            </DialogDescription>
+                        </DialogHeader>
+                        <div v-if="itemToDelete" class="space-y-4">
+                            <div
+                                class="rounded-lg border border-red-200 bg-red-50 p-3 dark:border-red-800 dark:bg-red-900/20"
+                            >
+                                <div class="flex items-start space-x-2">
+                                    <Trash2
+                                        class="mt-0.5 h-4 w-4 text-red-600 dark:text-red-400"
+                                    />
+                                    <div
+                                        class="text-sm text-red-700 dark:text-red-300"
+                                    >
+                                        <strong>{{ itemToDelete.title }}</strong
+                                        ><br />
+                                        <span class="text-xs"
+                                            >Employee:
+                                            {{
+                                                itemToDelete.employee
+                                                    ? itemToDelete.employee
+                                                          .first_name +
+                                                      " " +
+                                                      itemToDelete.employee
+                                                          .last_name
+                                                    : ""
+                                            }}</span
+                                        ><br />
+                                        <span class="text-xs"
+                                            >Date:
+                                            {{
+                                                itemToDelete.formatted_date
+                                            }}</span
+                                        ><br />
+                                        <span class="text-xs"
+                                            >Description:
+                                            {{ itemToDelete.description }}</span
+                                        >
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <DialogFooter class="space-x-2">
+                            <Button
+                                variant="outline"
+                                @click="deleteDialogOpen = false"
+                                class="cursor-pointer"
+                                >Cancel</Button
+                            >
+                            <Button
+                                variant="destructive"
+                                @click="confirmDelete"
+                                :loading="deleteForm.processing"
+                                class="cursor-pointer"
+                            >
+                                <Trash2 class="mr-2 h-4 w-4" />
+                                Delete Achievement
+                            </Button>
+                        </DialogFooter>
+                    </DialogContent>
+                </Dialog>
+
+                <!-- Bulk Delete Dialog -->
+                <Dialog v-model:open="bulkDeleteDialogOpen">
+                    <DialogContent class="sm:max-w-lg">
+                        <DialogHeader>
+                            <DialogTitle class="flex items-center space-x-2">
+                                <Trash2 class="h-5 w-5 text-red-500" />
+                                <span>Delete Multiple Achievements</span>
+                            </DialogTitle>
+                            <DialogDescription>
+                                Are you sure you want to delete
+                                {{ selectedItemsForBulkDelete.length }} selected
+                                achievements? This action cannot be undone.
+                            </DialogDescription>
+                        </DialogHeader>
+                        <div class="space-y-4">
+                            <div
+                                class="rounded-lg border border-red-200 bg-red-50 p-3 dark:border-red-800 dark:bg-red-900/20"
+                            >
+                                <div class="flex items-start space-x-2">
+                                    <Trash2
+                                        class="mt-0.5 h-4 w-4 text-red-600 dark:text-red-400"
+                                    />
+                                    <div
+                                        class="text-sm text-red-700 dark:text-red-300"
+                                    >
+                                        <strong
+                                            >{{
+                                                selectedItemsForBulkDelete.length
+                                            }}
+                                            achievements</strong
+                                        >
+                                        will be permanently deleted.
+                                    </div>
+                                </div>
+                            </div>
+                            <div
+                                class="max-h-32 overflow-y-auto text-sm text-gray-600 dark:text-gray-400"
+                            >
+                                <strong>Achievements to be deleted:</strong>
+                                <ul class="mt-1 space-y-1">
+                                    <li
+                                        v-for="item in selectedItemsForBulkDelete"
+                                        :key="item.id"
+                                    >
+                                        • {{ item.title }} (Employee:
+                                        {{
+                                            item.employee
+                                                ? item.employee.first_name +
+                                                  " " +
+                                                  item.employee.last_name
+                                                : ""
+                                        }}, Date: {{ item.formatted_date }})
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
+                        <DialogFooter class="space-x-2">
+                            <Button
+                                variant="outline"
+                                @click="bulkDeleteDialogOpen = false"
+                                class="cursor-pointer"
+                                >Cancel</Button
+                            >
+                            <Button
+                                variant="destructive"
+                                @click="confirmBulkDelete"
+                                :loading="deleteForm.processing"
+                                class="cursor-pointer"
+                            >
+                                <Trash2 class="mr-2 h-4 w-4" />
+                                Delete All ({{
+                                    selectedItemsForBulkDelete.length
+                                }})
+                            </Button>
+                        </DialogFooter>
+                    </DialogContent>
+                </Dialog>
+            </div>
         </div>
-
-        <!-- Single Delete Dialog -->
-        <Dialog v-model:open="deleteDialogOpen">
-            <DialogContent class="sm:max-w-md">
-                <DialogHeader>
-                    <DialogTitle class="flex items-center space-x-2">
-                        <Trash2 class="h-5 w-5 text-red-500" />
-                        <span>Delete Achievement</span>
-                    </DialogTitle>
-                    <DialogDescription>
-                        Are you sure you want to delete this achievement? This action cannot be undone.
-                    </DialogDescription>
-                </DialogHeader>
-                <div v-if="itemToDelete" class="space-y-4">
-                    <div class="rounded-lg border border-red-200 bg-red-50 p-3 dark:border-red-800 dark:bg-red-900/20">
-                        <div class="flex items-start space-x-2">
-                            <Trash2 class="mt-0.5 h-4 w-4 text-red-600 dark:text-red-400" />
-                            <div class="text-sm text-red-700 dark:text-red-300">
-                                <strong>{{ itemToDelete.title }}</strong><br />
-                                <span class="text-xs">Employee: {{ itemToDelete.employee ? itemToDelete.employee.first_name + ' ' + itemToDelete.employee.last_name : '' }}</span><br />
-                                <span class="text-xs">Date: {{ itemToDelete.formatted_date }}</span><br />
-                                <span class="text-xs">Description: {{ itemToDelete.description }}</span>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                <DialogFooter class="space-x-2">
-                    <Button variant="outline" @click="deleteDialogOpen = false" class="cursor-pointer">Cancel</Button>
-                    <Button variant="destructive" @click="confirmDelete" :loading="deleteForm.processing" class="cursor-pointer">
-                        <Trash2 class="mr-2 h-4 w-4" />
-                        Delete Achievement
-                    </Button>
-                </DialogFooter>
-            </DialogContent>
-        </Dialog>
-
-        <!-- Bulk Delete Dialog -->
-        <Dialog v-model:open="bulkDeleteDialogOpen">
-            <DialogContent class="sm:max-w-lg">
-                <DialogHeader>
-                    <DialogTitle class="flex items-center space-x-2">
-                        <Trash2 class="h-5 w-5 text-red-500" />
-                        <span>Delete Multiple Achievements</span>
-                    </DialogTitle>
-                    <DialogDescription>
-                        Are you sure you want to delete {{ selectedItemsForBulkDelete.length }} selected achievements? This action cannot be undone.
-                    </DialogDescription>
-                </DialogHeader>
-                <div class="space-y-4">
-                    <div class="rounded-lg border border-red-200 bg-red-50 p-3 dark:border-red-800 dark:bg-red-900/20">
-                        <div class="flex items-start space-x-2">
-                            <Trash2 class="mt-0.5 h-4 w-4 text-red-600 dark:text-red-400" />
-                            <div class="text-sm text-red-700 dark:text-red-300">
-                                <strong>{{ selectedItemsForBulkDelete.length }} achievements</strong>
-                                will be permanently deleted.
-                            </div>
-                        </div>
-                    </div>
-                    <div class="max-h-32 overflow-y-auto text-sm text-gray-600 dark:text-gray-400">
-                        <strong>Achievements to be deleted:</strong>
-                        <ul class="mt-1 space-y-1">
-                            <li v-for="item in selectedItemsForBulkDelete" :key="item.id">
-                                • {{ item.title }} (Employee: {{ item.employee ? item.employee.first_name + ' ' + item.employee.last_name : '' }}, Date: {{ item.formatted_date }})
-                            </li>
-                        </ul>
-                    </div>
-                </div>
-                <DialogFooter class="space-x-2">
-                    <Button variant="outline" @click="bulkDeleteDialogOpen = false" class="cursor-pointer">Cancel</Button>
-                    <Button variant="destructive" @click="confirmBulkDelete" :loading="deleteForm.processing" class="cursor-pointer">
-                        <Trash2 class="mr-2 h-4 w-4" />
-                        Delete All ({{ selectedItemsForBulkDelete.length }})
-                    </Button>
-                </DialogFooter>
-            </DialogContent>
-        </Dialog>
     </AppLayout>
 </template>
