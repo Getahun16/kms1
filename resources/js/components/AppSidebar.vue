@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import NavMain from "@/components/NavMain.vue";
+import NavMain from '../components/NavMain.vue';
 
 import {
     Sidebar,
@@ -9,9 +9,9 @@ import {
     SidebarMenu,
     SidebarMenuButton,
     SidebarMenuItem,
-} from "@/components/ui/sidebar";
-import { type NavItem } from "@/types";
-// import { Link } from "@inertiajs/vue3";
+} from '../components/ui/sidebar';
+import { type NavItem } from '../types';
+import { Link } from '@inertiajs/vue3';
 import {
     BookOpen,
     Building2,
@@ -28,10 +28,11 @@ import {
     Target,
     UserCircle,
     Users,
-} from "lucide-vue-next"; // Add more icons
+} from 'lucide-vue-next';
 
-import AppLogo from "./AppLogo.vue";
-import NavUser from "./NavUser.vue";
+import AppLogo from './AppLogo.vue';
+import NavUser from './NavUser.vue';
+import { route } from 'ziggy-js';
 
 interface ContentManagementProps {
     contentManagementLogo?: string;
@@ -41,102 +42,59 @@ defineProps<ContentManagementProps>();
 
 const mainNavItems: NavItem[] = [
     {
-        title: "Dashboard",
-        href: route("dashboard"),
+        title: 'Dashboard',
+        href: route('dashboard'),
         icon: LayoutGrid,
     },
     {
-        title: "News",
-        href: route("news.index"),
+        title: 'Employee Management',
+        href: route('employees.index'),
         icon: Newspaper,
     },
     {
-        title: "Mission & Vision",
-        href: route("mission-vision.index"),
+        title: 'Experience',
+        href: route('experiences.index'),
         icon: Target,
     },
     {
-        title: "Hero Slides",
-        href: route("hero-slides.index"),
+        title: 'Projects',
+        href: route('projects.index'),
         icon: Image,
     },
     {
-        title: "Donation Accounts",
-        href: route("donation-accounts.index"),
+        title: 'Skills',
+        href: route('skills.index'),
         icon: CreditCard,
     },
-    // {
-    //     title: 'Events',
-    //     href: route('events.index'),
-    //     icon: LayoutGrid,
-    // },
-    // {
-    //     title: 'Blog',
-    //     href: route('blog.index'),
-    //     icon: FileText,
-
-    // },
-    // {
-    //     title: 'Service',
-    //     href: route('services.index'),
-    //     icon: LayoutGrid,
-    // },
     {
-        title: "Content Management",
-        href: route("content.index"),
+        title: 'Employee Skills',
+        href: route('employee-skills.index'),
         icon: FileText,
     },
     {
-        title: "About",
-        href: route("about.index"), // assumes named route('about.index') exists
+        title: 'Achievements',
+        href: route('achievements.index'),
         icon: Info,
     },
     {
-        title: "FAQs",
-        href: route("faqs.index"), // assumes named route('faqs.index') exists
+        title: 'Certifications',
+        href: route('certifications.index'),
         icon: HelpCircle,
     },
     {
-        title: "Membership",
-        href: route("membership.index"),
+        title: 'Education',
+        href: route('education.index'),
         icon: Heart,
     },
-
     {
-        title: "Newsletters",
-        href: route("admin.newsletters.index"), // Inertia route helper
+        title: 'Knowledge Management',
+        href: route('knowledge-management.index'),
         icon: Mail,
     },
     {
-        title: "Partners",
-        href: route("admin.partners.index"),
+        title: 'Endorsements',
+        href: route('endorsements.index'),
         icon: Building2,
-    },
-    {
-        title: "Contact Us",
-        href: route("contact.index"),
-        icon: UserCircle,
-    },
-
-    //   {
-    //     title: 'Work Records',
-    //     href: route('works.index'),
-    //     icon: Briefcase, // briefcase for work
-    // },
-    {
-        title: "Members",
-        href: route("members.index"),
-        icon: Users,
-    },
-    {
-        title: "Branches",
-        href: route("branches.index"),
-        icon: MapPin,
-    },
-    {
-        title: "Bio",
-        href: route("bio.index"),
-        icon: BookOpen,
     },
 ];
 </script>
@@ -148,11 +106,7 @@ const mainNavItems: NavItem[] = [
                 <SidebarMenuItem>
                     <SidebarMenuButton size="lg" as-child>
                         <Link :href="route('dashboard')">
-                            <AppLogo
-                                :contentManagementLogo="
-                                    contentManagementLogo ?? ''
-                                "
-                            />
+                            <AppLogo :contentManagementLogo="contentManagementLogo ?? ''" />
                         </Link>
                     </SidebarMenuButton>
                 </SidebarMenuItem>
@@ -169,3 +123,4 @@ const mainNavItems: NavItem[] = [
     </Sidebar>
     <slot />
 </template>
+    

@@ -6,21 +6,13 @@ use App\Models\EmployeeSkill;
 
 class CreateEmployeeSkillAction
 {
-    public function execute(array $data): EmployeeSkill
+    public function execute(array $data)
     {
-        // Check if employee-skill combination already exists
-        $existing = EmployeeSkill::where('employee_id', $data['employee_id'])
-                                ->where('skill_id', $data['skill_id'])
-                                ->first();
-        
-        if ($existing) {
-            throw new \Exception('Employee already has this skill assigned.');
-        }
-        
         $employeeSkill = EmployeeSkill::create($data);
-        
-        $employeeSkill->load(['employee', 'skill']);
-        
-        return $employeeSkill;
+        return [
+            'success' => (bool)$employeeSkill,
+            'employeeSkill' => $employeeSkill,
+            'message' => $employeeSkill ? 'Employee skill created successfully.' : 'Failed to create employee skill.',
+        ];
     }
 }

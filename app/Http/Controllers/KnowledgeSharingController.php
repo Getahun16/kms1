@@ -2,34 +2,30 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\KnowledgeSharing;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+use App\Actions\KnowledgeSharing\CreateKnowledgeSharingAction;
+use App\Actions\KnowledgeSharing\StoreKnowledgeSharingAction;
+use App\Actions\KnowledgeSharing\ShowKnowledgeSharingAction;
+use App\Actions\KnowledgeSharing\EditKnowledgeSharingAction;
+use App\Actions\KnowledgeSharing\UpdateKnowledgeSharingAction;
+use App\Actions\KnowledgeSharing\DestroyKnowledgeSharingAction;
+use App\Actions\KnowledgeSharing\BulkDestroyKnowledgeSharingAction;
+use App\Actions\KnowledgeSharing\GetKnowledgeSharingIndexAction;
 use App\Http\Requests\StoreKnowledgeSharingRequest;
 use App\Http\Requests\UpdateKnowledgeSharingRequest;
-use App\Http\Resources\KnowledgeSharingResource;
 use App\Http\Resources\KnowledgeSharingCollection;
-use App\Actions\KnowledgeSharing\CreateKnowledgeSharingAction;
-use App\Actions\KnowledgeSharing\UpdateKnowledgeSharingAction;
-use App\Actions\KnowledgeSharing\DeleteKnowledgeSharingAction;
-use App\Actions\KnowledgeSharing\GetKnowledgeSharingAction;
-use App\Actions\KnowledgeSharing\GetEmployeeKnowledgeSharingAction;
-use App\Actions\KnowledgeSharing\GetKnowledgeSharingStatsAction;
-use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 
 class KnowledgeSharingController extends Controller
 {
-    public function __construct(
-        private CreateKnowledgeSharingAction $createKnowledgeSharingAction,
-        private UpdateKnowledgeSharingAction $updateKnowledgeSharingAction,
-        private DeleteKnowledgeSharingAction $deleteKnowledgeSharingAction,
-        private GetKnowledgeSharingAction $getKnowledgeSharingAction,
-        private GetEmployeeKnowledgeSharingAction $getEmployeeKnowledgeSharingAction,
-        private GetKnowledgeSharingStatsAction $getKnowledgeSharingStatsAction
-    ) {
-        $this->middleware('permission:view knowledge sharing')->only(['index', 'show', 'getByEmployee', 'getRecentShares', 'getByDocumentType', 'getWithLinks', 'getTopContributors', 'getStats', 'getDocumentTypes', 'getSharingYears', 'getByYear']);
-        $this->middleware('permission:create knowledge sharing')->only('store');
-        $this->middleware('permission:edit knowledge sharing')->only('update');
-        $this->middleware('permission:delete knowledge sharing')->only('destroy');
+    protected $getKnowledgeSharingAction;
+    protected $bulkDestroyKnowledgeSharingAction;
+
+    public function __construct(GetKnowledgeSharingIndexAction $getKnowledgeSharingAction, BulkDestroyKnowledgeSharingAction $bulkDestroyKnowledgeSharingAction)
+    {
+        $this->getKnowledgeSharingAction = $getKnowledgeSharingAction;
+        $this->bulkDestroyKnowledgeSharingAction = $bulkDestroyKnowledgeSharingAction;
     }
 
     /**
@@ -37,14 +33,16 @@ class KnowledgeSharingController extends Controller
      */
     public function index(Request $request)
     {
-        $filters = $request->only([
-            'employee_id', 'document_title', 'document_type', 'search',
-            'year', 'month', 'date_from', 'date_to', 'has_link', 
-            'no_link', 'recent_only', 'document_category', 'per_page'
+        $data = $this->getKnowledgeSharingAction->getIndexData($request);
+        if (!$data['success']) {
+            return Inertia::render('KnowledgeSharing/Index', [
+                'knowledgeSharing' => new KnowledgeSharingCollection(collect()),
+                'error' => $data['error'],
+            ]);
+        }
+        return Inertia::render('KnowledgeSharing/Index', [
+            'knowledgeSharing' => new KnowledgeSharingCollection($data['knowledgeSharing']),
         ]);
-        $knowledgeSharing = $this->getKnowledgeSharingAction->execute($filters);
-
-        return new KnowledgeSharingCollection($knowledgeSharing);
     }
 
     /**
@@ -52,127 +50,62 @@ class KnowledgeSharingController extends Controller
      */
     public function store(StoreKnowledgeSharingRequest $request)
     {
-        $knowledgeSharing = $this->createKnowledgeSharingAction->execute($request->validated());
-        
-        return new KnowledgeSharingResource($knowledgeSharing);
+        $result = (new StoreKnowledgeSharingAction())->execute($request->validated());
+        if ($result['success']) {
+            return redirect()->route('knowledge-management.index')
+                ->with('success', $result['message']);
+        }
+        return redirect()->back()
+            ->withInput()
+            ->with('error', $result['message']);
     }
-
+    
     /**
      * Display the specified resource.
      */
-    public function show(KnowledgeSharing $knowledgeSharing)
+    public function show(string $id, ShowKnowledgeSharingAction $showKnowledgeSharingAction)
     {
-        $knowledgeSharing->load('employee');
-        return new KnowledgeSharingResource($knowledgeSharing);
+        $data = $showKnowledgeSharingAction->execute($id);
+        if (!$data['success']) {
+            return redirect()->route('knowledge-management.index')
+                ->with('error', $data['message']);
+        }
+        return Inertia::render('KnowledgeSharing/Show', $data);
     }
 
     /**
      * Update the specified resource in storage.
      */
-    public function update(UpdateKnowledgeSharingRequest $request, KnowledgeSharing $knowledgeSharing)
+    public function update(UpdateKnowledgeSharingRequest $request, string $id, UpdateKnowledgeSharingAction $updateKnowledgeSharingAction)
     {
-        $knowledgeSharing = $this->updateKnowledgeSharingAction->execute($knowledgeSharing, $request->validated());
-        
-        return new KnowledgeSharingResource($knowledgeSharing);
+        $result = $updateKnowledgeSharingAction->execute($id, $request->validated());
+        if ($result['success']) {
+            return redirect()->route('knowledge-management.index')
+                ->with('success', $result['message']);
+        }
+        return redirect()->back()
+            ->withInput()
+            ->with('error', $result['message']);
     }
 
     /**
      * Remove the specified resource from storage.
      */
-    public function destroy(KnowledgeSharing $knowledgeSharing)
+    public function destroy(string $id, DestroyKnowledgeSharingAction $destroyKnowledgeSharingAction)
     {
-        $this->deleteKnowledgeSharingAction->execute($knowledgeSharing);
-        return response()->json(['message' => 'Knowledge sharing record deleted successfully']);
+        $result = $destroyKnowledgeSharingAction->execute($id);
+        return redirect()->route('knowledge-management.index')
+            ->with($result['success'] ? 'success' : 'error', $result['message']);
     }
 
-    public function getByEmployee(int $employeeId)
+    public function bulkDestroy(Request $request, BulkDestroyKnowledgeSharingAction $bulkDestroyKnowledgeSharingAction)
     {
-        $knowledgeSharing = $this->getEmployeeKnowledgeSharingAction->execute($employeeId);
-        
-        return KnowledgeSharingResource::collection($knowledgeSharing);
-    }
-
-    public function getRecentShares(Request $request)
-    {
-        $months = $request->get('months', 3);
-        
-        $knowledgeSharing = KnowledgeSharing::where('date_shared', '>=', now()->subMonths($months))
-                                           ->with('employee')
-                                           ->orderBy('date_shared', 'desc')
-                                           ->get();
-        
-        return KnowledgeSharingResource::collection($knowledgeSharing);
-    }
-
-    public function getByDocumentType(string $type)
-    {
-        $knowledgeSharing = KnowledgeSharing::where('document_type', 'like', "%{$type}%")
-                                           ->with('employee')
-                                           ->orderBy('date_shared', 'desc')
-                                           ->get();
-        
-        return KnowledgeSharingResource::collection($knowledgeSharing);
-    }
-
-    public function getWithLinks()
-    {
-        $knowledgeSharing = KnowledgeSharing::whereNotNull('link')
-                                           ->with('employee')
-                                           ->orderBy('date_shared', 'desc')
-                                           ->get();
-        
-        return KnowledgeSharingResource::collection($knowledgeSharing);
-    }
-
-    public function getTopContributors(Request $request)
-    {
-        $limit = $request->get('limit', 10);
-        
-        $contributors = KnowledgeSharing::selectRaw('employee_id, COUNT(*) as documents_count')
-                                       ->with('employee')
-                                       ->groupBy('employee_id')
-                                       ->orderBy('documents_count', 'desc')
-                                       ->limit($limit)
-                                       ->get();
-        
-        return response()->json(['top_contributors' => $contributors]);
-    }
-
-    public function getStats()
-    {
-        $stats = $this->getKnowledgeSharingStatsAction->execute();
-        
-        return response()->json(['stats' => $stats]);
-    }
-
-    public function getDocumentTypes()
-    {
-        $types = KnowledgeSharing::distinct()
-                                ->whereNotNull('document_type')
-                                ->pluck('document_type')
-                                ->sort()
-                                ->values();
-        
-        return response()->json(['document_types' => $types]);
-    }
-
-    public function getSharingYears()
-    {
-        $years = KnowledgeSharing::selectRaw('DISTINCT YEAR(date_shared) as year')
-                                ->whereNotNull('date_shared')
-                                ->orderBy('year', 'desc')
-                                ->pluck('year');
-        
-        return response()->json(['sharing_years' => $years]);
-    }
-
-    public function getByYear(int $year)
-    {
-        $knowledgeSharing = KnowledgeSharing::whereYear('date_shared', $year)
-                                           ->with('employee')
-                                           ->orderBy('date_shared', 'desc')
-                                           ->get();
-        
-        return KnowledgeSharingResource::collection($knowledgeSharing);
+        $request->validate([
+            'ids' => 'required|array',
+            'ids.*' => 'integer|exists:knowledge_sharing,id',
+        ]);
+        $result = $this->bulkDestroyKnowledgeSharingAction->execute($request->input('ids'));
+        return redirect()->route('knowledge-management.index')
+            ->with($result['success'] ? 'success' : 'error', $result['message']);
     }
 }

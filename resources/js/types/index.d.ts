@@ -1,7 +1,5 @@
-import type { LucideIcon } from 'lucide-vue-next';
-import type { Config } from 'ziggy-js';
-import { Faq } from './faq';
-import { About } from './about';
+import type { LucideIcon } from "lucide-vue-next";
+import type { Config } from "ziggy-js";
 
 export interface Auth {
     user: User;
@@ -19,18 +17,24 @@ export interface Faq {
 }
 
 export interface DataTableAction<T = any> {
-  label?: string;
-  icon?: any;
-  variant?: 'default' | 'secondary' | 'destructive' | 'outline' | 'ghost' | 'link';
-  onClick: (row: T) => void;
-  show?: (row: T) => boolean;
-  class?: string;
-  tooltip?: string;
+    label?: string;
+    icon?: any;
+    variant?:
+        | "default"
+        | "secondary"
+        | "destructive"
+        | "outline"
+        | "ghost"
+        | "link";
+    onClick: (row: T) => void;
+    show?: (row: T) => boolean;
+    class?: string;
+    tooltip?: string;
 }
-export interface About{
+export interface About {
     id: number;
     content: string;
-    image: string ;
+    image: string;
 }
 
 export interface NavItem {
@@ -40,7 +44,9 @@ export interface NavItem {
     isActive?: boolean;
 }
 
-export type AppPageProps<T extends Record<string, unknown> = Record<string, unknown>> = T & {
+export type AppPageProps<
+    T extends Record<string, unknown> = Record<string, unknown>
+> = T & {
     name: string;
     quote: { message: string; author: string };
     auth: Auth;

@@ -6,16 +6,13 @@ use App\Models\Employee;
 
 class CreateEmployeeAction
 {
-    public function execute(array $data): Employee
+    public function execute(array $data)
     {
         $employee = Employee::create($data);
-        
-        $employee->load([
-            'experiences', 'projects', 'skills', 
-            'achievements', 'certifications', 
-            'education', 'knowledgeSharing'
-        ]);
-        
-        return $employee;
+        return [
+            'success' => (bool)$employee,
+            'employee' => $employee,
+            'message' => $employee ? 'Employee created successfully.' : 'Failed to create employee.',
+        ];
     }
 }

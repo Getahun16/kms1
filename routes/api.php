@@ -14,6 +14,9 @@ use App\Http\Controllers\EducationController;
 use App\Http\Controllers\KnowledgeSharingController;
 use App\Http\Controllers\EndorsementController;
 use App\Http\Controllers\RolePermissionController;
+use App\Http\Controllers\Settings\ProfileController;
+use App\Http\Controllers\Settings\PasswordController;
+use Inertia\Inertia;
 
 /*
 |--------------------------------------------------------------------------
@@ -27,7 +30,7 @@ Route::prefix('auth')->group(function () {
     Route::post('register', [AuthController::class, 'register']);
     Route::post('forgot-password', [AuthController::class, 'forgotPassword']);
     Route::post('reset-password', [AuthController::class, 'resetPassword']);
-    
+
     // Protected auth routes (use web middleware for session-based auth)
     Route::middleware('web')->group(function () {
         Route::get('user', [AuthController::class, 'user']);
@@ -40,7 +43,7 @@ Route::prefix('auth')->group(function () {
 
 // Protected API Routes (use web middleware for session-based auth)
 Route::middleware('web')->group(function () {
-    
+
     // Employee Routes
     Route::prefix('employees')->group(function () {
         Route::get('/', [EmployeeController::class, 'index']);
@@ -51,7 +54,7 @@ Route::middleware('web')->group(function () {
         Route::put('/{employee}', [EmployeeController::class, 'update']);
         Route::delete('/{employee}', [EmployeeController::class, 'destroy']);
         Route::post('/{employee}/toggle-sharing', [EmployeeController::class, 'toggleSharingAvailability']);
-        
+
         // Employee role management
         Route::post('/{employee}/roles', [RolePermissionController::class, 'assignRole']);
         Route::delete('/{employee}/roles', [RolePermissionController::class, 'removeRole']);
@@ -208,9 +211,4 @@ Route::middleware('web')->group(function () {
     Route::prefix('permissions')->group(function () {
         Route::get('/', [RolePermissionController::class, 'permissions']);
     });
-});
-
-// Test route to verify API is working
-Route::get('/test', function () {
-    return response()->json(['message' => 'API is working']);
 });

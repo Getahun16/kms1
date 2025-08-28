@@ -2,145 +2,130 @@
 
 namespace App\Http\Controllers;
 
+use Illuminate\Http\Request;
+use Inertia\Inertia;
 use App\Models\Achievement;
 use App\Http\Requests\StoreAchievementRequest;
 use App\Http\Requests\UpdateAchievementRequest;
 use App\Http\Resources\AchievementResource;
 use App\Http\Resources\AchievementCollection;
 use App\Actions\Achievement\CreateAchievementAction;
+use App\Actions\Achievement\StoreAchievementAction;
+use App\Actions\Achievement\ShowAchievementAction;
+use App\Actions\Achievement\EditAchievementAction;
 use App\Actions\Achievement\UpdateAchievementAction;
-use App\Actions\Achievement\DeleteAchievementAction;
-use App\Actions\Achievement\GetAchievementsAction;
-use App\Actions\Achievement\GetEmployeeAchievementsAction;
-use App\Actions\Achievement\GetAchievementStatsAction;
-use Illuminate\Http\Request;
+use App\Actions\Achievement\DestroyAchievementAction;
+use App\Actions\Achievement\BulkDestroyAchievementAction;
+use App\Actions\Achievement\GetAchievementsIndexAction;
+use App\Models\Employee;
 use Illuminate\Routing\Controller;
 
 class AchievementController extends Controller
 {
-    public function __construct(
-        private CreateAchievementAction $createAchievementAction,
-        private UpdateAchievementAction $updateAchievementAction,
-        private DeleteAchievementAction $deleteAchievementAction,
-        private GetAchievementsAction $getAchievementsAction,
-        private GetEmployeeAchievementsAction $getEmployeeAchievementsAction,
-        private GetAchievementStatsAction $getAchievementStatsAction
-    ) {
-        $this->middleware('permission:view achievements')->only(['index', 'show', 'getByEmployee', 'getRecentAchievements', 'getAchievementsByYear', 'getTopAchievers', 'getStats', 'getAchievementYears']);
-        $this->middleware('permission:create achievements')->only('store');
-        $this->middleware('permission:edit achievements')->only('update');
-        $this->middleware('permission:delete achievements')->only('destroy');
-    }
 
     /**
      * Display a listing of the resource.
      */
-    public function index(Request $request)
+    public function index(Request $request, GetAchievementsIndexAction $action)
     {
-        $filters = $request->only([
-            'employee_id', 'title', 'search', 'year', 'month', 
-            'date_from', 'date_to', 'recent_only', 'per_page'
+        $data = $action->getIndexData($request);
+        if (!$data['success']) {
+            return Inertia::render('Achievements/Index', [
+                'achievements' => new AchievementCollection(collect()),
+                'error' => $data['error'],
+            ]);
+        }
+        return Inertia::render('Achievements/Index', [
+            'achievements' => new AchievementCollection($data['achievements']),
         ]);
-        $achievements = $this->getAchievementsAction->execute($filters);
+    }
 
-        return new AchievementCollection($achievements);
+    public function create(CreateAchievementAction $action)
+    {
+        $employees = Employee::all();
+        $data = $action->execute();
+        return Inertia::render('Achievements/Create', [
+            ...$data,
+            'employees' => $employees,
+        ]);
     }
 
     /**
      * Store a newly created resource in storage.
      */
-    public function store(StoreAchievementRequest $request)
+    public function store(StoreAchievementRequest $request, StoreAchievementAction $action)
     {
-        $achievement = $this->createAchievementAction->execute($request->validated());
-        
-        return new AchievementResource($achievement);
+        $result = $action->execute($request->validated());
+
+        // Fix: Check if $result is an array and has 'success' key
+        if (is_array($result) && array_key_exists('success', $result) && $result['success']) {
+            return redirect()->route('achievements.index')
+                ->with('success', $result['message'] ?? 'Achievement created successfully.');
+        }
+        return redirect()->back()
+            ->withInput()
+            ->with('error', $result['message'] ?? 'Failed to create achievement.');
     }
 
     /**
      * Display the specified resource.
      */
-    public function show(Achievement $achievement)
+    public function show(string $id, ShowAchievementAction $action)
     {
-        $achievement->load('employee');
-        return new AchievementResource($achievement);
+        $data = $action->execute($id);
+        if (!$data['success']) {
+            return redirect()->route('achievements.index')
+                ->with('error', $data['message']);
+        }
+        return Inertia::render('Achievements/Show', $data);
     }
 
+    public function edit(string $id, EditAchievementAction $action)
+    {
+        $employees = Employee::all();
+        $data = $action->execute($id);
+        if (!$data['success']) {
+            return redirect()->route('achievements.index')
+                ->with('error', $data['message']);
+        }
+        return Inertia::render('Achievements/Edit', [
+            ...$data,
+            'employees' => $employees,
+        ]);
+    }
     /**
      * Update the specified resource in storage.
      */
-    public function update(UpdateAchievementRequest $request, Achievement $achievement)
+    public function update(UpdateAchievementRequest $request, string $id, UpdateAchievementAction $action)
     {
-        $achievement = $this->updateAchievementAction->execute($achievement, $request->validated());
-        
-        return new AchievementResource($achievement);
+        $result = $action->execute($id, $request->validated());
+        if ($result['success']) {
+            return redirect()->route('achievements.index')
+                ->with('success', $result['message']);
+        }
+        return redirect()->back()
+            ->withInput()
+            ->with('error', $result['message']);
     }
 
     /**
      * Remove the specified resource from storage.
      */
-    public function destroy(Achievement $achievement)
+    public function destroy(string $id, DestroyAchievementAction $action)
     {
-        $this->deleteAchievementAction->execute($achievement);
-        return response()->json(['message' => 'Achievement deleted successfully']);
+        $result = $action->execute($id);
+        return redirect()->route('achievements.index')
+            ->with($result['success'] ? 'success' : 'error', $result['message']);
     }
 
-    public function getByEmployee(int $employeeId)
+    public function bulkDestroy(Request $request, BulkDestroyAchievementAction $action)
     {
-        $achievements = $this->getEmployeeAchievementsAction->execute($employeeId);
-        
-        return AchievementResource::collection($achievements);
-    }
-
-    public function getRecentAchievements(Request $request)
-    {
-        $months = $request->get('months', 6);
-        
-        $achievements = Achievement::where('date_awarded', '>=', now()->subMonths($months))
-                                  ->with('employee')
-                                  ->orderBy('date_awarded', 'desc')
-                                  ->get();
-        
-        return AchievementResource::collection($achievements);
-    }
-
-    public function getAchievementsByYear(int $year)
-    {
-        $achievements = Achievement::whereYear('date_awarded', $year)
-                                  ->with('employee')
-                                  ->orderBy('date_awarded', 'desc')
-                                  ->get();
-        
-        return AchievementResource::collection($achievements);
-    }
-
-    public function getTopAchievers(Request $request)
-    {
-        $limit = $request->get('limit', 10);
-        
-        $topAchievers = Achievement::selectRaw('employee_id, COUNT(*) as achievements_count')
-                                  ->with('employee')
-                                  ->groupBy('employee_id')
-                                  ->orderBy('achievements_count', 'desc')
-                                  ->limit($limit)
-                                  ->get();
-        
-        return response()->json(['top_achievers' => $topAchievers]);
-    }
-
-    public function getStats()
-    {
-        $stats = $this->getAchievementStatsAction->execute();
-        
-        return response()->json(['stats' => $stats]);
-    }
-
-    public function getAchievementYears()
-    {
-        $years = Achievement::selectRaw('DISTINCT YEAR(date_awarded) as year')
-                           ->whereNotNull('date_awarded')
-                           ->orderBy('year', 'desc')
-                           ->pluck('year');
-        
-        return response()->json(['years' => $years]);
+        $request->validate([
+            'ids' => 'required|array',
+            'ids.*' => 'integer|exists:achievements,id',
+        ]);
+        $result = $action->execute($request->input('ids'));
+        return redirect()->route('achievements.index')
+            ->with($result['success'] ? 'success' : 'error', $result['message']);
     }
 }

@@ -6,12 +6,13 @@ use App\Models\Skill;
 
 class CreateSkillAction
 {
-    public function execute(array $data): Skill
+    public function execute(array $data)
     {
         $skill = Skill::create($data);
-        
-        $skill->loadCount('employees');
-        
-        return $skill;
+        return [
+            'success' => (bool)$skill,
+            'skill' => $skill,
+            'message' => $skill ? 'Skill created successfully.' : 'Failed to create skill.',
+        ];
     }
 }

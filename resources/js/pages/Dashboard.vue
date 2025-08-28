@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import AppLayout from "@/layouts/AppLayout.vue";
-import { type BreadcrumbItem } from "@/types";
+import AppLayout from "../layouts/AppLayout.vue";
+import { type BreadcrumbItem } from "../types";
 // import { Head } from "@inertiajs/vue3";
 import { ref, onMounted } from "vue";
 import Chart from "primevue/chart";
@@ -10,24 +10,30 @@ import {
     CardHeader,
     CardTitle,
     CardDescription,
-} from "@/components/ui/card";
+} from "../components/ui/card";
 
 const breadcrumbs: BreadcrumbItem[] = [
     { title: "Dashboard", href: "/dashboard" },
 ];
 
-interface Statistics {
-    memberships: { total: number; trends: Record<string, number> };
-    news: { total: number; trends: Record<string, number> };
-    partners: { total: number; trends: Record<string, number> };
-    donation_accounts: { total: number; trends: Record<string, number> };
-    newsletters: { total: number; trends: Record<string, number> };
-}
-
-const props = defineProps<{
-    statistics: Statistics;
-    contentManagementLogo: string;
-}>();
+// Dummy statistics data
+const dummyStatistics = {
+    memberships: {
+        total: 120,
+        trends: { Jan: 10, Feb: 20, Mar: 30, Apr: 40, May: 20 },
+    },
+    news: { total: 45, trends: { Jan: 5, Feb: 10, Mar: 15, Apr: 10, May: 5 } },
+    partners: { total: 8, trends: { Jan: 1, Feb: 2, Mar: 2, Apr: 2, May: 1 } },
+    donation_accounts: {
+        total: 3,
+        trends: { Jan: 0, Feb: 1, Mar: 1, Apr: 1, May: 0 },
+    },
+    newsletters: {
+        total: 12,
+        trends: { Jan: 2, Feb: 3, Mar: 2, Apr: 3, May: 2 },
+    },
+};
+const contentManagementLogo = "https://via.placeholder.com/120x40?text=Logo";
 
 const membershipsBarData = ref();
 const newsBarData = ref();
@@ -71,11 +77,11 @@ const setPieChartData = () => {
         datasets: [
             {
                 data: [
-                    props.statistics.memberships?.total || 0,
-                    props.statistics.news?.total || 0,
-                    props.statistics.partners?.total || 0,
-                    props.statistics.donation_accounts?.total || 0,
-                    props.statistics.newsletters?.total || 0,
+                    dummyStatistics.memberships.total,
+                    dummyStatistics.news.total,
+                    dummyStatistics.partners.total,
+                    dummyStatistics.donation_accounts.total,
+                    dummyStatistics.newsletters.total,
                 ],
                 backgroundColor: [
                     documentStyle.getPropertyValue("--p-cyan-500"),
@@ -110,7 +116,7 @@ const setChartOptions = (isPie = false) => {
             plugins: {
                 legend: {
                     display: true,
-                    position: "top", // Place labels at the top
+                    position: "top",
                     labels: {
                         usePointStyle: true,
                         color: textColor,
@@ -162,27 +168,27 @@ const setChartOptions = (isPie = false) => {
 
 onMounted(() => {
     membershipsBarData.value = setBarChartData(
-        props.statistics.memberships?.trends || {},
+        dummyStatistics.memberships.trends,
         "Memberships",
         "--p-cyan-500"
     );
     newsBarData.value = setBarChartData(
-        props.statistics.news?.trends || {},
+        dummyStatistics.news.trends,
         "News",
         "--p-orange-500"
     );
     partnersBarData.value = setBarChartData(
-        props.statistics.partners?.trends || {},
+        dummyStatistics.partners.trends,
         "Partners",
         "--p-gray-500"
     );
     donationAccountsBarData.value = setBarChartData(
-        props.statistics.donation_accounts?.trends || {},
+        dummyStatistics.donation_accounts.trends,
         "Donation Accounts",
         "--p-violet-500"
     );
     newslettersBarData.value = setBarChartData(
-        props.statistics.newsletters?.trends || {},
+        dummyStatistics.newsletters.trends,
         "Newsletters",
         "--p-green-500"
     );
@@ -196,9 +202,8 @@ onMounted(() => {
 
     <AppLayout
         :breadcrumbs="breadcrumbs"
-        :contentManagementLogo="props.contentManagementLogo"
+        :contentManagementLogo="contentManagementLogo"
     >
-        {{ contentManagementLogo }}
 
         <div class="flex flex-col gap-8 p-4">
             <!-- KPI Cards -->
@@ -212,7 +217,7 @@ onMounted(() => {
                     </CardHeader>
                     <CardContent>
                         <div class="text-3xl font-bold">
-                            {{ props.statistics.memberships?.total ?? 0 }}
+                            {{ dummyStatistics.memberships.total }}
                         </div>
                     </CardContent>
                 </Card>
@@ -223,7 +228,7 @@ onMounted(() => {
                     </CardHeader>
                     <CardContent>
                         <div class="text-3xl font-bold">
-                            {{ props.statistics.news?.total ?? 0 }}
+                            {{ dummyStatistics.news.total }}
                         </div>
                     </CardContent>
                 </Card>
@@ -234,7 +239,7 @@ onMounted(() => {
                     </CardHeader>
                     <CardContent>
                         <div class="text-3xl font-bold">
-                            {{ props.statistics.partners?.total ?? 0 }}
+                            {{ dummyStatistics.partners.total }}
                         </div>
                     </CardContent>
                 </Card>
@@ -247,7 +252,7 @@ onMounted(() => {
                     </CardHeader>
                     <CardContent>
                         <div class="text-3xl font-bold">
-                            {{ props.statistics.donation_accounts?.total ?? 0 }}
+                            {{ dummyStatistics.donation_accounts.total }}
                         </div>
                     </CardContent>
                 </Card>
@@ -258,7 +263,7 @@ onMounted(() => {
                     </CardHeader>
                     <CardContent>
                         <div class="text-3xl font-bold">
-                            {{ props.statistics.newsletters?.total ?? 0 }}
+                            {{ dummyStatistics.newsletters.total }}
                         </div>
                     </CardContent>
                 </Card>
