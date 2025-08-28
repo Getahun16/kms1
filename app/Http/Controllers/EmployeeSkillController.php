@@ -2,133 +2,102 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\EmployeeSkill;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+use App\Actions\EmployeeSkill\CreateEmployeeSkillAction;
+use App\Actions\EmployeeSkill\StoreEmployeeSkillAction;
+use App\Actions\EmployeeSkill\ShowEmployeeSkillAction;
+use App\Actions\EmployeeSkill\EditEmployeeSkillAction;
+use App\Actions\EmployeeSkill\UpdateEmployeeSkillAction;
+use App\Actions\EmployeeSkill\DestroyEmployeeSkillAction;
+use App\Actions\EmployeeSkill\BulkDestroyEmployeeSkillAction;
+use App\Actions\EmployeeSkill\GetEmployeeSkillsIndexAction;
 use App\Http\Requests\StoreEmployeeSkillRequest;
 use App\Http\Requests\UpdateEmployeeSkillRequest;
-use App\Http\Resources\EmployeeSkillResource;
 use App\Http\Resources\EmployeeSkillCollection;
-use App\Actions\EmployeeSkill\CreateEmployeeSkillAction;
-use App\Actions\EmployeeSkill\UpdateEmployeeSkillAction;
-use App\Actions\EmployeeSkill\DeleteEmployeeSkillAction;
-use App\Actions\EmployeeSkill\GetEmployeeSkillsAction;
-use App\Actions\EmployeeSkill\EndorseSkillAction;
-use App\Actions\EmployeeSkill\GetSkillsByEmployeeAction;
-use App\Actions\EmployeeSkill\GetEmployeesBySkillAction;
-use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 
 class EmployeeSkillController extends Controller
 {
-    public function __construct(
-        private CreateEmployeeSkillAction $createEmployeeSkillAction,
-        private UpdateEmployeeSkillAction $updateEmployeeSkillAction,
-        private DeleteEmployeeSkillAction $deleteEmployeeSkillAction,
-        private GetEmployeeSkillsAction $getEmployeeSkillsAction,
-        private EndorseSkillAction $endorseSkillAction,
-        private GetSkillsByEmployeeAction $getSkillsByEmployeeAction,
-        private GetEmployeesBySkillAction $getEmployeesBySkillAction
-    ) {}
-
-    public function index(Request $request)
+    public function index(Request $request, GetEmployeeSkillsIndexAction $action)
     {
-        $filters = $request->only([
-            'employee_id', 'skill_id', 'proficiency_level', 'search', 
-            'min_endorsements', 'max_endorsements', 'endorsed_only', 'per_page'
+        $data = $action->getIndexData($request);
+        if (!$data['success']) {
+            return Inertia::render('EmployeeSkills/Index', [
+                'employeeSkills' => new EmployeeSkillCollection(collect()),
+                'error' => $data['error'],
+            ]);
+        }
+        return Inertia::render('EmployeeSkills/Index', [
+            'employeeSkills' => new EmployeeSkillCollection($data['employeeSkills']),
         ]);
-        $employeeSkills = $this->getEmployeeSkillsAction->execute($filters);
-
-        return new EmployeeSkillCollection($employeeSkills);
     }
 
-    public function store(StoreEmployeeSkillRequest $request)
+    public function create(CreateEmployeeSkillAction $action)
     {
-        try {
-            $employeeSkill = $this->createEmployeeSkillAction->execute($request->validated());
-            
-            return new EmployeeSkillResource($employeeSkill);
-        } catch (\Exception $e) {
-            return response()->json(['error' => $e->getMessage()], 400);
+        $data = $action->execute();
+        return Inertia::render('EmployeeSkills/Create', $data);
+    }
+
+    public function store(StoreEmployeeSkillRequest $request, StoreEmployeeSkillAction $action)
+    {
+        $result = $action->execute($request->validated());
+        if ($result['success']) {
+            return redirect()->route('employee-skills.index')
+                ->with('success', $result['message']);
         }
+        return redirect()->back()
+            ->withInput()
+            ->with('error', $result['message']);
     }
 
-    public function show(EmployeeSkill $employeeSkill)
+    public function show(string $id, ShowEmployeeSkillAction $action)
     {
-        $employeeSkill->load(['employee', 'skill']);
-        return new EmployeeSkillResource($employeeSkill);
-    }
-
-    public function update(UpdateEmployeeSkillRequest $request, EmployeeSkill $employeeSkill)
-    {
-        try {
-            $employeeSkill = $this->updateEmployeeSkillAction->execute($employeeSkill, $request->validated());
-            
-            return new EmployeeSkillResource($employeeSkill);
-        } catch (\Exception $e) {
-            return response()->json(['error' => $e->getMessage()], 400);
+        $data = $action->execute($id);
+        if (!$data['success']) {
+            return redirect()->route('employee-skills.index')
+                ->with('error', $data['message']);
         }
+        return Inertia::render('EmployeeSkills/Show', $data);
     }
 
-    public function destroy(EmployeeSkill $employeeSkill)
+    public function edit(string $id, EditEmployeeSkillAction $action)
     {
-        $this->deleteEmployeeSkillAction->execute($employeeSkill);
-        return response()->json(['message' => 'Employee skill deleted successfully']);
+        $data = $action->execute($id);
+        if (!$data['success']) {
+            return redirect()->route('employee-skills.index')
+                ->with('error', $data['message']);
+        }
+        return Inertia::render('EmployeeSkills/Edit', $data);
     }
 
-    public function endorse(EmployeeSkill $employeeSkill)
+    public function update(UpdateEmployeeSkillRequest $request, string $id, UpdateEmployeeSkillAction $action)
     {
-        $employeeSkill = $this->endorseSkillAction->execute($employeeSkill);
-        
-        return new EmployeeSkillResource($employeeSkill);
+        $result = $action->execute($id, $request->validated());
+        if ($result['success']) {
+            return redirect()->route('employee-skills.index')
+                ->with('success', $result['message']);
+        }
+        return redirect()->back()
+            ->withInput()
+            ->with('error', $result['message']);
     }
 
-    public function getByEmployee(int $employeeId)
+    public function destroy(string $id, DestroyEmployeeSkillAction $action)
     {
-        $employeeSkills = $this->getSkillsByEmployeeAction->execute($employeeId);
-        
-        return EmployeeSkillResource::collection($employeeSkills);
+        $result = $action->execute($id);
+        return redirect()->route('employee-skills.index')
+            ->with($result['success'] ? 'success' : 'error', $result['message']);
     }
 
-    public function getBySkill(int $skillId)
+    public function bulkDestroy(Request $request, BulkDestroyEmployeeSkillAction $action)
     {
-        $employeeSkills = $this->getEmployeesBySkillAction->execute($skillId);
-        
-        return EmployeeSkillResource::collection($employeeSkills);
-    }
-
-    public function getTopEndorsed(Request $request)
-    {
-        $limit = $request->get('limit', 10);
-        
-        $employeeSkills = EmployeeSkill::with(['employee', 'skill'])
-                                     ->where('endorsements_count', '>', 0)
-                                     ->orderBy('endorsements_count', 'desc')
-                                     ->limit($limit)
-                                     ->get();
-        
-        return EmployeeSkillResource::collection($employeeSkills);
-    }
-
-    public function getProficiencyStats()
-    {
-        $stats = EmployeeSkill::selectRaw('proficiency_level, COUNT(*) as count')
-                             ->whereNotNull('proficiency_level')
-                             ->groupBy('proficiency_level')
-                             ->orderBy('proficiency_level')
-                             ->get();
-        
-        return response()->json(['proficiency_stats' => $stats]);
-    }
-
-    public function getEndorsementStats()
-    {
-        $stats = [
-            'total_endorsements' => EmployeeSkill::sum('endorsements_count'),
-            'avg_endorsements' => EmployeeSkill::avg('endorsements_count'),
-            'max_endorsements' => EmployeeSkill::max('endorsements_count'),
-            'skills_with_endorsements' => EmployeeSkill::where('endorsements_count', '>', 0)->count(),
-            'skills_without_endorsements' => EmployeeSkill::where('endorsements_count', 0)->count(),
-        ];
-        
-        return response()->json(['endorsement_stats' => $stats]);
+        $request->validate([
+            'ids' => 'required|array',
+            'ids.*' => 'integer|exists:employee_skills,id',
+        ]);
+        $result = $action->execute($request->input('ids'));
+        return redirect()->route('employee-skills.index')
+            ->with($result['success'] ? 'success' : 'error', $result['message']);
     }
 }

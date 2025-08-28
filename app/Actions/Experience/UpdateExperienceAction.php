@@ -6,12 +6,13 @@ use App\Models\Experience;
 
 class UpdateExperienceAction
 {
-    public function execute(Experience $experience, array $data): Experience
+    public function execute(string $id, array $data)
     {
+        $experience = Experience::find($id);
+        if (!$experience) {
+            return ['success' => false, 'message' => 'Experience not found.'];
+        }
         $experience->update($data);
-        
-        $experience->load('employee');
-        
-        return $experience;
+        return ['success' => true, 'experience' => $experience, 'message' => 'Experience updated successfully.'];
     }
 }

@@ -2,97 +2,102 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Experience;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+use App\Actions\Experience\CreateExperienceAction;
+use App\Actions\Experience\StoreExperienceAction;
+use App\Actions\Experience\ShowExperienceAction;
+use App\Actions\Experience\EditExperienceAction;
+use App\Actions\Experience\UpdateExperienceAction;
+use App\Actions\Experience\DestroyExperienceAction;
+use App\Actions\Experience\BulkDestroyExperienceAction;
+use App\Actions\Experience\GetExperiencesIndexAction;
 use App\Http\Requests\StoreExperienceRequest;
 use App\Http\Requests\UpdateExperienceRequest;
-use App\Http\Resources\ExperienceResource;
 use App\Http\Resources\ExperienceCollection;
-use App\Actions\Experience\CreateExperienceAction;
-use App\Actions\Experience\UpdateExperienceAction;
-use App\Actions\Experience\DeleteExperienceAction;
-use App\Actions\Experience\GetExperiencesAction;
-use App\Actions\Experience\GetEmployeeExperiencesAction;
-use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 
 class ExperienceController extends Controller
 {
-    public function __construct(
-        private CreateExperienceAction $createExperienceAction,
-        private UpdateExperienceAction $updateExperienceAction,
-        private DeleteExperienceAction $deleteExperienceAction,
-        private GetExperiencesAction $getExperiencesAction,
-        private GetEmployeeExperiencesAction $getEmployeeExperiencesAction
-    ) {
-        $this->middleware('permission:view experiences')->only(['index', 'show', 'getByEmployee', 'getCurrentExperiences']);
-        $this->middleware('permission:create experiences')->only('store');
-        $this->middleware('permission:edit experiences')->only('update');
-        $this->middleware('permission:delete experiences')->only('destroy');
+    public function index(Request $request, GetExperiencesIndexAction $action)
+    {
+        $data = $action->getIndexData($request);
+        if (!$data['success']) {
+            return Inertia::render('Experiences/Index', [
+                'experiences' => new ExperienceCollection(collect()),
+                'error' => $data['error'],
+            ]);
+        }
+        return Inertia::render('Experiences/Index', [
+            'experiences' => new ExperienceCollection($data['experiences']),
+        ]);
     }
 
-    /**
-     * Display a listing of the resource.
-     */
-    public function index(Request $request)
+    public function create(CreateExperienceAction $action)
     {
-        $filters = $request->only(['employee_id', 'company', 'position', 'search', 'current_only', 'per_page']);
-        $experiences = $this->getExperiencesAction->execute($filters);
-
-        return new ExperienceCollection($experiences);
+        $data = $action->execute();
+        return Inertia::render('Experiences/Create', $data);
     }
 
-    /**
-     * Store a newly created resource in storage.
-     */
-    public function store(StoreExperienceRequest $request)
+    public function store(StoreExperienceRequest $request, StoreExperienceAction $action)
     {
-        $experience = $this->createExperienceAction->execute($request->validated());
-        
-        return new ExperienceResource($experience);
+        $result = $action->execute($request->validated());
+        if ($result['success']) {
+            return redirect()->route('experiences.index')
+                ->with('success', $result['message']);
+        }
+        return redirect()->back()
+            ->withInput()
+            ->with('error', $result['message']);
     }
 
-    /**
-     * Display the specified resource.
-     */
-    public function show(Experience $experience)
+    public function show(string $id, ShowExperienceAction $action)
     {
-        $experience->load('employee');
-        return new ExperienceResource($experience);
+        $data = $action->execute($id);
+        if (!$data['success']) {
+            return redirect()->route('experiences.index')
+                ->with('error', $data['message']);
+        }
+        return Inertia::render('Experiences/Show', $data);
     }
 
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(UpdateExperienceRequest $request, Experience $experience)
+    public function edit(string $id, EditExperienceAction $action)
     {
-        $experience = $this->updateExperienceAction->execute($experience, $request->validated());
-        
-        return new ExperienceResource($experience);
+        $data = $action->execute($id);
+        if (!$data['success']) {
+            return redirect()->route('experiences.index')
+                ->with('error', $data['message']);
+        }
+        return Inertia::render('Experiences/Edit', $data);
     }
 
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(Experience $experience)
+    public function update(UpdateExperienceRequest $request, string $id, UpdateExperienceAction $action)
     {
-        $this->deleteExperienceAction->execute($experience);
-        return response()->json(['message' => 'Experience deleted successfully']);
+        $result = $action->execute($id, $request->validated());
+        if ($result['success']) {
+            return redirect()->route('experiences.index')
+                ->with('success', $result['message']);
+        }
+        return redirect()->back()
+            ->withInput()
+            ->with('error', $result['message']);
     }
 
-    public function getByEmployee(int $employeeId)
+    public function destroy(string $id, DestroyExperienceAction $action)
     {
-        $experiences = $this->getEmployeeExperiencesAction->execute($employeeId);
-        
-        return ExperienceResource::collection($experiences);
+        $result = $action->execute($id);
+        return redirect()->route('experiences.index')
+            ->with($result['success'] ? 'success' : 'error', $result['message']);
     }
 
-    public function getCurrentExperiences()
+    public function bulkDestroy(Request $request, BulkDestroyExperienceAction $action)
     {
-        $experiences = Experience::whereNull('end_date')
-                                ->with('employee')
-                                ->orderBy('start_date', 'desc')
-                                ->get();
-        
-        return ExperienceResource::collection($experiences);
+        $request->validate([
+            'ids' => 'required|array',
+            'ids.*' => 'integer|exists:experiences,id',
+        ]);
+        $result = $action->execute($request->input('ids'));
+        return redirect()->route('experiences.index')
+            ->with($result['success'] ? 'success' : 'error', $result['message']);
     }
 }

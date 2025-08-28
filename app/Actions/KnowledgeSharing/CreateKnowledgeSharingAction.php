@@ -6,12 +6,13 @@ use App\Models\KnowledgeSharing;
 
 class CreateKnowledgeSharingAction
 {
-    public function execute(array $data): KnowledgeSharing
+    public function execute(array $data)
     {
         $knowledgeSharing = KnowledgeSharing::create($data);
-        
-        $knowledgeSharing->load('employee');
-        
-        return $knowledgeSharing;
+        return [
+            'success' => (bool)$knowledgeSharing,
+            'knowledgeSharing' => $knowledgeSharing,
+            'message' => $knowledgeSharing ? 'Knowledge sharing created successfully.' : 'Failed to create knowledge sharing.',
+        ];
     }
 }

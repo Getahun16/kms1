@@ -2,16 +2,10 @@
 
 namespace App\Actions\Achievement;
 
-use App\Models\Achievement;
-
 class CreateAchievementAction
 {
-    public function execute(array $data): Achievement
+    public function execute()
     {
-        $achievement = Achievement::create($data);
-        
-        $achievement->load('employee');
-        
-        return $achievement;
+        return [];
     }
 }

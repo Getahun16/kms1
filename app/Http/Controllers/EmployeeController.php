@@ -2,96 +2,102 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Employee;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+use App\Actions\Employee\CreateEmployeeAction;
+use App\Actions\Employee\StoreEmployeeAction;
+use App\Actions\Employee\ShowEmployeeAction;
+use App\Actions\Employee\EditEmployeeAction;
+use App\Actions\Employee\UpdateEmployeeAction;
+use App\Actions\Employee\DestroyEmployeeAction;
+use App\Actions\Employee\BulkDestroyEmployeeAction;
+use App\Actions\Employee\GetEmployeesIndexAction;
 use App\Http\Requests\StoreEmployeeRequest;
 use App\Http\Requests\UpdateEmployeeRequest;
-use App\Http\Resources\EmployeeResource;
 use App\Http\Resources\EmployeeCollection;
-use App\Actions\Employee\CreateEmployeeAction;
-use App\Actions\Employee\UpdateEmployeeAction;
-use App\Actions\Employee\DeleteEmployeeAction;
-use App\Actions\Employee\GetEmployeesAction;
-use App\Actions\Employee\GetDepartmentsAction;
-use App\Actions\Employee\GetAvailableForSharingAction;
-use App\Actions\Employee\ToggleSharingAvailabilityAction;
-use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 
 class EmployeeController extends Controller
 {
-    public function __construct(
-        private CreateEmployeeAction $createEmployeeAction,
-        private UpdateEmployeeAction $updateEmployeeAction,
-        private DeleteEmployeeAction $deleteEmployeeAction,
-        private GetEmployeesAction $getEmployeesAction,
-        private GetDepartmentsAction $getDepartmentsAction,
-        private GetAvailableForSharingAction $getAvailableForSharingAction,
-        private ToggleSharingAvailabilityAction $toggleSharingAvailabilityAction
-    ) {
-        $this->middleware('permission:view employees')->only(['index', 'show']);
-        $this->middleware('permission:create employees')->only('store');
-        $this->middleware('permission:edit employees')->only('update');
-        $this->middleware('permission:delete employees')->only('destroy');
-        $this->middleware('permission:manage employee profiles')->only(['toggleSharingAvailability']);
-    }
-
-    public function index(Request $request)
+    public function index(Request $request, GetEmployeesIndexAction $action)
     {
-        $filters = $request->only(['search', 'department', 'per_page']);
-        $employees = $this->getEmployeesAction->execute($filters);
-
-        return new EmployeeCollection($employees);
-    }
-
-    public function store(StoreEmployeeRequest $request)
-    {
-        $employee = $this->createEmployeeAction->execute($request->validated());
-        
-        return new EmployeeResource($employee);
-    }
-
-    public function show(Employee $employee)
-    {
-        $employee->load([
-            'experiences', 'projects', 'skills', 
-            'achievements', 'certifications', 
-            'education', 'knowledgeSharing'
+        $data = $action->getIndexData($request);
+        if (!$data['success']) {
+            return Inertia::render('Employees/Index', [
+                'employees' => new EmployeeCollection(collect()),
+                'error' => $data['error'],
+            ]);
+        }
+        return Inertia::render('Employees/Index', [
+            'employees' => new EmployeeCollection($data['employees']),
         ]);
-        return new EmployeeResource($employee);
     }
 
-    public function update(UpdateEmployeeRequest $request, Employee $employee)
+    public function create(CreateEmployeeAction $action)
     {
-        $employee = $this->updateEmployeeAction->execute($employee, $request->validated());
-        
-        return new EmployeeResource($employee);
+        $data = $action->execute();
+        return Inertia::render('Employees/Create', $data);
     }
 
-    public function destroy(Employee $employee)
+    public function store(StoreEmployeeRequest $request, StoreEmployeeAction $action)
     {
-        $this->deleteEmployeeAction->execute($employee);
-        return response()->json(['message' => 'Employee deleted successfully']);
+        $result = $action->execute($request->validated());
+        if ($result['success']) {
+            return redirect()->route('employees.index')
+                ->with('success', $result['message']);
+        }
+        return redirect()->back()
+            ->withInput()
+            ->with('error', $result['message']);
     }
 
-    public function getDepartments()
+    public function show(string $id, ShowEmployeeAction $action)
     {
-        $departments = $this->getDepartmentsAction->execute();
-        
-        return response()->json(['departments' => $departments]);
+        $data = $action->execute($id);
+        if (!$data['success']) {
+            return redirect()->route('employees.index')
+                ->with('error', $data['message']);
+        }
+        return Inertia::render('Employees/Show', $data);
     }
 
-    public function getAvailableForSharing()
+    public function edit(string $id, EditEmployeeAction $action)
     {
-        $employees = $this->getAvailableForSharingAction->execute();
-        
-        return EmployeeResource::collection($employees);
+        $data = $action->execute($id);
+        if (!$data['success']) {
+            return redirect()->route('employees.index')
+                ->with('error', $data['message']);
+        }
+        return Inertia::render('Employees/Edit', $data);
     }
 
-    public function toggleSharingAvailability(Employee $employee)
+    public function update(UpdateEmployeeRequest $request, string $id, UpdateEmployeeAction $action)
     {
-        $employee = $this->toggleSharingAvailabilityAction->execute($employee);
-        
-        return new EmployeeResource($employee);
+        $result = $action->execute($id, $request->validated());
+        if ($result['success']) {
+            return redirect()->route('employees.index')
+                ->with('success', $result['message']);
+        }
+        return redirect()->back()
+            ->withInput()
+            ->with('error', $result['message']);
+    }
+
+    public function destroy(string $id, DestroyEmployeeAction $action)
+    {
+        $result = $action->execute($id);
+        return redirect()->route('employees.index')
+            ->with($result['success'] ? 'success' : 'error', $result['message']);
+    }
+
+    public function bulkDestroy(Request $request, BulkDestroyEmployeeAction $action)
+    {
+        $request->validate([
+            'ids' => 'required|array',
+            'ids.*' => 'integer|exists:employees,id',
+        ]);
+        $result = $action->execute($request->input('ids'));
+        return redirect()->route('employees.index')
+            ->with($result['success'] ? 'success' : 'error', $result['message']);
     }
 }
-

@@ -6,12 +6,13 @@ use App\Models\Project;
 
 class UpdateProjectAction
 {
-    public function execute(Project $project, array $data): Project
+    public function execute(string $id, array $data)
     {
+        $project = Project::find($id);
+        if (!$project) {
+            return ['success' => false, 'message' => 'Project not found.'];
+        }
         $project->update($data);
-        
-        $project->load('employee');
-        
-        return $project;
+        return ['success' => true, 'project' => $project, 'message' => 'Project updated successfully.'];
     }
 }

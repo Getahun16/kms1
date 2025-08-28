@@ -2,119 +2,102 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Project;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+use App\Actions\Project\CreateProjectAction;
+use App\Actions\Project\StoreProjectAction;
+use App\Actions\Project\ShowProjectAction;
+use App\Actions\Project\EditProjectAction;
+use App\Actions\Project\UpdateProjectAction;
+use App\Actions\Project\DestroyProjectAction;
+use App\Actions\Project\BulkDestroyProjectAction;
+use App\Actions\Project\GetProjectsIndexAction;
 use App\Http\Requests\StoreProjectRequest;
 use App\Http\Requests\UpdateProjectRequest;
-use App\Http\Resources\ProjectResource;
 use App\Http\Resources\ProjectCollection;
-use App\Actions\Project\CreateProjectAction;
-use App\Actions\Project\UpdateProjectAction;
-use App\Actions\Project\DeleteProjectAction;
-use App\Actions\Project\GetProjectsAction;
-use App\Actions\Project\GetEmployeeProjectsAction;
-use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 
 class ProjectController extends Controller
 {
-    public function __construct(
-        private CreateProjectAction $createProjectAction,
-        private UpdateProjectAction $updateProjectAction,
-        private DeleteProjectAction $deleteProjectAction,
-        private GetProjectsAction $getProjectsAction,
-        private GetEmployeeProjectsAction $getEmployeeProjectsAction
-    ) {
-        $this->middleware('permission:view projects')->only(['index', 'show', 'getByEmployee', 'getOngoingProjects', 'getCompletedProjects', 'getUpcomingProjects']);
-        $this->middleware('permission:create projects')->only('store');
-        $this->middleware('permission:edit projects')->only('update');
-        $this->middleware('permission:delete projects')->only('destroy');
+    public function index(Request $request, GetProjectsIndexAction $action)
+    {
+        $data = $action->getIndexData($request);
+        if (!$data['success']) {
+            return Inertia::render('Projects/Index', [
+                'projects' => new ProjectCollection(collect()),
+                'error' => $data['error'],
+            ]);
+        }
+        return Inertia::render('Projects/Index', [
+            'projects' => new ProjectCollection($data['projects']),
+        ]);
     }
 
-    /**
-     * Display a listing of the resource.
-     */
-    public function index(Request $request)
+    public function create(CreateProjectAction $action)
     {
-        $filters = $request->only(['employee_id', 'project_name', 'role', 'search', 'ongoing_only', 'completed_only', 'status', 'per_page']);
-        $projects = $this->getProjectsAction->execute($filters);
-
-        return new ProjectCollection($projects);
+        $data = $action->execute([]);
+        return Inertia::render('Projects/Create', $data);
     }
 
-    /**
-     * Store a newly created resource in storage.
-     */
-    public function store(StoreProjectRequest $request)
+    public function store(StoreProjectRequest $request, StoreProjectAction $action)
     {
-        $project = $this->createProjectAction->execute($request->validated());
-        
-        return new ProjectResource($project);
+        $result = $action->execute($request->validated());
+        if ($result['success']) {
+            return redirect()->route('projects.index')
+                ->with('success', $result['message']);
+        }
+        return redirect()->back()
+            ->withInput()
+            ->with('error', $result['message']);
     }
 
-    /**
-     * Display the specified resource.
-     */
-    public function show(Project $project)
+    public function show(string $id, ShowProjectAction $action)
     {
-        $project->load('employee');
-        return new ProjectResource($project);
+        $data = $action->execute($id);
+        if (!$data['success']) {
+            return redirect()->route('projects.index')
+                ->with('error', $data['message']);
+        }
+        return Inertia::render('Projects/Show', $data);
     }
 
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(UpdateProjectRequest $request, Project $project)
+    public function edit(string $id, EditProjectAction $action)
     {
-        $project = $this->updateProjectAction->execute($project, $request->validated());
-        
-        return new ProjectResource($project);
+        $data = $action->execute($id);
+        if (!$data['success']) {
+            return redirect()->route('projects.index')
+                ->with('error', $data['message']);
+        }
+        return Inertia::render('Projects/Edit', $data);
     }
 
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(Project $project)
+    public function update(UpdateProjectRequest $request, string $id, UpdateProjectAction $action)
     {
-        $this->deleteProjectAction->execute($project);
-        return response()->json(['message' => 'Project deleted successfully']);
+        $result = $action->execute($id, $request->validated());
+        if ($result['success']) {
+            return redirect()->route('projects.index')
+                ->with('success', $result['message']);
+        }
+        return redirect()->back()
+            ->withInput()
+            ->with('error', $result['message']);
     }
 
-    public function getByEmployee(int $employeeId)
+    public function destroy(string $id, DestroyProjectAction $action)
     {
-        $projects = $this->getEmployeeProjectsAction->execute($employeeId);
-        
-        return ProjectResource::collection($projects);
+        $result = $action->execute($id);
+        return redirect()->route('projects.index')
+            ->with($result['success'] ? 'success' : 'error', $result['message']);
     }
 
-    public function getOngoingProjects()
+    public function bulkDestroy(Request $request, BulkDestroyProjectAction $action)
     {
-        $projects = Project::whereNull('end_date')
-                          ->where('start_date', '<=', now())
-                          ->with('employee')
-                          ->orderBy('start_date', 'desc')
-                          ->get();
-        
-        return ProjectResource::collection($projects);
-    }
-
-    public function getCompletedProjects()
-    {
-        $projects = Project::whereNotNull('end_date')
-                          ->where('end_date', '<=', now())
-                          ->with('employee')
-                          ->orderBy('end_date', 'desc')
-                          ->get();
-        
-        return ProjectResource::collection($projects);
-    }
-
-    public function getUpcomingProjects()
-    {
-        $projects = Project::where('start_date', '>', now())
-                          ->with('employee')
-                          ->orderBy('start_date', 'asc')
-                          ->get();
-        
-        return ProjectResource::collection($projects);
+        $request->validate([
+            'ids' => 'required|array',
+            'ids.*' => 'integer|exists:projects,id',
+        ]);
+        $result = $action->execute($request->input('ids'));
+        return redirect()->route('projects.index')
+            ->with($result['success'] ? 'success' : 'error', $result['message']);
     }
 }

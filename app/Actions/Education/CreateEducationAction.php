@@ -6,12 +6,13 @@ use App\Models\Education;
 
 class CreateEducationAction
 {
-    public function execute(array $data): Education
+    public function execute(array $data)
     {
         $education = Education::create($data);
-        
-        $education->load('employee');
-        
-        return $education;
+        return [
+            'success' => (bool)$education,
+            'education' => $education,
+            'message' => $education ? 'Education created successfully.' : 'Failed to create education.',
+        ];
     }
 }

@@ -6,12 +6,13 @@ use App\Models\Project;
 
 class CreateProjectAction
 {
-    public function execute(array $data): Project
+    public function execute(array $data)
     {
         $project = Project::create($data);
-        
-        $project->load('employee');
-        
-        return $project;
+        return [
+            'success' => (bool)$project,
+            'project' => $project,
+            'message' => $project ? 'Project created successfully.' : 'Failed to create project.',
+        ];
     }
 }

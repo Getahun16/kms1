@@ -6,12 +6,13 @@ use App\Models\Experience;
 
 class CreateExperienceAction
 {
-    public function execute(array $data): Experience
+    public function execute(array $data)
     {
         $experience = Experience::create($data);
-        
-        $experience->load('employee');
-        
-        return $experience;
+        return [
+            'success' => (bool)$experience,
+            'experience' => $experience,
+            'message' => $experience ? 'Experience created successfully.' : 'Failed to create experience.',
+        ];
     }
 }

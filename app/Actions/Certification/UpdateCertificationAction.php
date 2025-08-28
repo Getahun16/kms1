@@ -6,12 +6,13 @@ use App\Models\Certification;
 
 class UpdateCertificationAction
 {
-    public function execute(Certification $certification, array $data): Certification
+    public function execute(string $id, array $data)
     {
+        $certification = Certification::find($id);
+        if (!$certification) {
+            return ['success' => false, 'message' => 'Certification not found.'];
+        }
         $certification->update($data);
-        
-        $certification->load('employee');
-        
-        return $certification;
+        return ['success' => true, 'certification' => $certification, 'message' => 'Certification updated successfully.'];
     }
 }

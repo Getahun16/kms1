@@ -6,12 +6,13 @@ use App\Models\KnowledgeSharing;
 
 class UpdateKnowledgeSharingAction
 {
-    public function execute(KnowledgeSharing $knowledgeSharing, array $data): KnowledgeSharing
+    public function execute(string $id, array $data)
     {
+        $knowledgeSharing = KnowledgeSharing::find($id);
+        if (!$knowledgeSharing) {
+            return ['success' => false, 'message' => 'Knowledge sharing not found.'];
+        }
         $knowledgeSharing->update($data);
-        
-        $knowledgeSharing->load('employee');
-        
-        return $knowledgeSharing;
+        return ['success' => true, 'knowledgeSharing' => $knowledgeSharing, 'message' => 'Knowledge sharing updated successfully.'];
     }
 }
