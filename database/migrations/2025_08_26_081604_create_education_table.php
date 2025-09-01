@@ -9,7 +9,6 @@ return new class extends Migration {
         Schema::create('education', function (Blueprint $table) {
             $table->id();
             $table->foreignId('employee_id')->constrained()->onDelete('cascade');
-            $table->string('degree');
             $table->string('field_of_study')->nullable();
             $table->string('institution')->nullable();
             $table->year('graduation_year')->nullable();

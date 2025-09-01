@@ -82,8 +82,8 @@ const mainNavItems: NavItem[] = [
         icon: HelpCircle,
     },
     {
-        title: 'Education',
-        href: route('education.index'),
+        title: 'Educations',
+        href: route('educations.index'),
         icon: Heart,
     },
     {
@@ -123,4 +123,3 @@ const mainNavItems: NavItem[] = [
     </Sidebar>
     <slot />
 </template>
-    

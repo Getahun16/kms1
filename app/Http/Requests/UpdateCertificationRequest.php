@@ -22,20 +22,11 @@ class UpdateCertificationRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'employee_id' => 'sometimes|required|exists:employees,id',
-            'certification_name' => 'sometimes|required|string|max:255',
-            'issuing_organization' => 'sometimes|required|string|max:255',
-            'issue_date' => 'nullable|date|before_or_equal:today',
-            'expiry_date' => 'nullable|date|after:issue_date',
-            'credential_id' => 'nullable|string|max:255',
-        ];
-    }
-
-    public function messages(): array
-    {
-        return [
-            'issue_date.before_or_equal' => 'Issue date cannot be in the future.',
-            'expiry_date.after' => 'Expiry date must be after issue date.',
+            'employee_id' => 'required|exists:employees,id',
+            'certification_name' => 'required|string|max:255',
+            'issuing_organization' => 'required|string|max:255',
+            'issue_date' => 'nullable|date',
+            'image' => 'nullable|image|max:4096', // accept image file
         ];
     }
 }

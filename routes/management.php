@@ -105,7 +105,7 @@ Route::prefix('certifications')->name('certifications.')->middleware(['auth'])
     });
 
 // Education
-Route::prefix('education')->name('education.')->middleware(['auth'])
+Route::prefix('educations')->name('educations.')->middleware(['auth'])
     ->group(function () {
         Route::get('/', [EducationController::class, 'index'])->name('index');
         Route::get('/create', [EducationController::class, 'create'])->name('create');

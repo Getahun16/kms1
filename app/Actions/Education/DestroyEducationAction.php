@@ -6,13 +6,20 @@ use App\Models\Education;
 
 class DestroyEducationAction
 {
-    public function execute(string $id)
+    public function execute(string $id): array
     {
-        $education = Education::find($id);
-        if (!$education) {
-            return ['success' => false, 'message' => 'Education not found.'];
+        try {
+            $education = Education::findOrFail($id);
+            $education->delete();
+            return [
+                'success' => true,
+                'message' => 'Education deleted successfully.',
+            ];
+        } catch (\Exception $e) {
+            return [
+                'success' => false,
+                'message' => $e->getMessage(),
+            ];
         }
-        $education->delete();
-        return ['success' => true, 'message' => 'Education deleted successfully.'];
     }
 }

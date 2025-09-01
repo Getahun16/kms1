@@ -8,11 +8,18 @@ class CreateEducationAction
 {
     public function execute(array $data)
     {
-        $education = Education::create($data);
-        return [
-            'success' => (bool)$education,
-            'education' => $education,
-            'message' => $education ? 'Education created successfully.' : 'Failed to create education.',
-        ];
+        try {
+            $education = Education::create($data);
+            return [
+                'success' => true,
+                'education' => $education,
+                'message' => 'Education created successfully.',
+            ];
+        } catch (\Exception $e) {
+            return [
+                'success' => false,
+                'message' => 'Failed to create education: ' . $e->getMessage(),
+            ];
+        }
     }
 }

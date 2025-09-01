@@ -10,7 +10,7 @@ class Education extends Model
     use HasFactory;
 
     protected $fillable = [
-        'employee_id','degree','field_of_study','institution','graduation_year'
+        'employee_id','field_of_study','institution','graduation_year'
     ];
 
     public function employee() {

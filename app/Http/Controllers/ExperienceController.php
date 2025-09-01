@@ -15,6 +15,7 @@ use App\Actions\Experience\GetExperiencesIndexAction;
 use App\Http\Requests\StoreExperienceRequest;
 use App\Http\Requests\UpdateExperienceRequest;
 use App\Http\Resources\ExperienceCollection;
+use App\Models\Employee;
 use Illuminate\Routing\Controller;
 
 class ExperienceController extends Controller
@@ -23,32 +24,38 @@ class ExperienceController extends Controller
     {
         $data = $action->getIndexData($request);
         if (!$data['success']) {
-            return Inertia::render('Experiences/Index', [
+            return Inertia::render('Experience/Index', [
                 'experiences' => new ExperienceCollection(collect()),
                 'error' => $data['error'],
             ]);
         }
-        return Inertia::render('Experiences/Index', [
+        return Inertia::render('Experience/Index', [
             'experiences' => new ExperienceCollection($data['experiences']),
         ]);
     }
 
-    public function create(CreateExperienceAction $action)
+    public function create()
     {
-        $data = $action->execute();
-        return Inertia::render('Experiences/Create', $data);
+        // provide a display 'name' (first + last) so the Vue select shows a proper label
+        $employees = Employee::select('id', 'first_name', 'last_name')->get()
+            ->map(function ($e) {
+                $e->name = trim(($e->first_name ?? '') . ' ' . ($e->last_name ?? ''));
+                return $e;
+            })
+            ->sortBy('name')
+            ->values();
+
+        return Inertia::render('Experience/Create', [
+            'employees' => $employees,
+        ]);
     }
 
     public function store(StoreExperienceRequest $request, StoreExperienceAction $action)
     {
-        $result = $action->execute($request->validated());
-        if ($result['success']) {
-            return redirect()->route('experiences.index')
-                ->with('success', $result['message']);
-        }
-        return redirect()->back()
-            ->withInput()
-            ->with('error', $result['message']);
+        $res = $action->execute($request->validated());
+        return $res['success']
+            ? redirect()->route('experiences.index')->with('success', $res['message'])
+            : back()->with('error', $res['message']);
     }
 
     public function show(string $id, ShowExperienceAction $action)
@@ -58,7 +65,7 @@ class ExperienceController extends Controller
             return redirect()->route('experiences.index')
                 ->with('error', $data['message']);
         }
-        return Inertia::render('Experiences/Show', $data);
+        return Inertia::render('Experience/Show', $data);
     }
 
     public function edit(string $id, EditExperienceAction $action)
@@ -68,7 +75,20 @@ class ExperienceController extends Controller
             return redirect()->route('experiences.index')
                 ->with('error', $data['message']);
         }
-        return Inertia::render('Experiences/Edit', $data);
+
+        // provide the same employees list (with a display 'name') as create() so the Edit page can show a dropdown
+        $employees = Employee::select('id', 'first_name', 'last_name', 'position', 'department')->get()
+            ->map(function ($e) {
+                $e->name = trim(($e->first_name ?? '') . ' ' . ($e->last_name ?? ''));
+                return $e;
+            })
+            ->sortBy('name')
+            ->values();
+
+        // merge employees into data passed to the Inertia page
+        return Inertia::render('Experience/Edit', array_merge($data, [
+            'employees' => $employees,
+        ]));
     }
 
     public function update(UpdateExperienceRequest $request, string $id, UpdateExperienceAction $action)
