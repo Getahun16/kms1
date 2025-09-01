@@ -12,8 +12,7 @@ return new class extends Migration {
             $table->string('certification_name');
             $table->string('issuing_organization');
             $table->date('issue_date')->nullable();
-            $table->date('expiry_date')->nullable();
-            $table->string('credential_id')->nullable();
+            $table->string('image')->nullable();
             $table->timestamps();
         });
     }

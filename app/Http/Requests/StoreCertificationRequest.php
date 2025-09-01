@@ -25,17 +25,8 @@ class StoreCertificationRequest extends FormRequest
             'employee_id' => 'required|exists:employees,id',
             'certification_name' => 'required|string|max:255',
             'issuing_organization' => 'required|string|max:255',
-            'issue_date' => 'nullable|date|before_or_equal:today',
-            'expiry_date' => 'nullable|date|after:issue_date',
-            'credential_id' => 'nullable|string|max:255',
-        ];
-    }
-
-    public function messages(): array
-    {
-        return [
-            'issue_date.before_or_equal' => 'Issue date cannot be in the future.',
-            'expiry_date.after' => 'Expiry date must be after issue date.',
+            'issue_date' => 'nullable|date',
+            'image' => 'nullable|image|mimes:jpg,jpeg|max:2048',
         ];
     }
 }

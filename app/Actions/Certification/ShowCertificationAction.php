@@ -8,7 +8,7 @@ class ShowCertificationAction
 {
     public function execute(string $id)
     {
-        $certification = Certification::find($id);
+        $certification = Certification::with('employee')->find($id);
         if (!$certification) {
             return ['success' => false, 'message' => 'Certification not found.'];
         }

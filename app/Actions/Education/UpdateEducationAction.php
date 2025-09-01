@@ -6,13 +6,21 @@ use App\Models\Education;
 
 class UpdateEducationAction
 {
-    public function execute(string $id, array $data)
+    public function execute($id, array $data): array
     {
-        $education = Education::find($id);
-        if (!$education) {
-            return ['success' => false, 'message' => 'Education not found.'];
+        try {
+            $education = Education::findOrFail($id);
+            $education->update($data);
+            return [
+                'success' => true,
+                'education' => $education,
+                'message' => 'Education updated successfully.',
+            ];
+        } catch (\Exception $e) {
+            return [
+                'success' => false,
+                'message' => $e->getMessage(),
+            ];
         }
-        $education->update($data);
-        return ['success' => true, 'education' => $education, 'message' => 'Education updated successfully.'];
     }
 }

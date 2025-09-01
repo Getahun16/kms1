@@ -14,12 +14,16 @@ class Certification extends Model
         'certification_name',
         'issuing_organization',
         'issue_date',
-        'expiry_date',
-        'credential_id'
+        'image',
     ];
 
     public function employee() {
         return $this->belongsTo(Employee::class);
+    }
+
+    public function getImageUrlAttribute()
+    {
+        return $this->image ? \Storage::disk('public')->url($this->image) : null;
     }
 }
 

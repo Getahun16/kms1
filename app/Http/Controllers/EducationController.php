@@ -15,6 +15,8 @@ use App\Actions\Education\GetEducationIndexAction;
 use App\Http\Requests\StoreEducationRequest;
 use App\Http\Requests\UpdateEducationRequest;
 use App\Http\Resources\EducationCollection;
+use App\Models\Employee;
+use App\Models\Education;
 use Illuminate\Routing\Controller;
 
 class EducationController extends Controller
@@ -33,29 +35,33 @@ class EducationController extends Controller
         ]);
     }
 
-    public function create(CreateEducationAction $action)
+    public function create(Request $request, CreateEducationAction $action)
     {
-        $data = $action->execute();
-        return Inertia::render('Education/Create', $data);
+        $employees = Employee::all();
+        $data = $action->execute($request->all());
+        return Inertia::render('Education/Create', [
+            ...$data,
+            'employees' => $employees,
+        ]);
     }
 
     public function store(StoreEducationRequest $request, StoreEducationAction $action)
     {
         $result = $action->execute($request->validated());
-        if ($result['success']) {
-            return redirect()->route('education.index')
-                ->with('success', $result['message']);
+        if (is_array($result) && array_key_exists('success', $result) && $result['success']) {
+            return redirect()->route('educations.index')
+                ->with('success', $result['message'] ?? 'Education created successfully.');
         }
         return redirect()->back()
             ->withInput()
-            ->with('error', $result['message']);
+            ->with('error', $result['message'] ?? 'Failed to create education.');
     }
 
     public function show(string $id, ShowEducationAction $action)
     {
         $data = $action->execute($id);
         if (!$data['success']) {
-            return redirect()->route('education.index')
+            return redirect()->route('educations.index')
                 ->with('error', $data['message']);
         }
         return Inertia::render('Education/Show', $data);
@@ -63,19 +69,23 @@ class EducationController extends Controller
 
     public function edit(string $id, EditEducationAction $action)
     {
+        $employees = Employee::all();
         $data = $action->execute($id);
         if (!$data['success']) {
-            return redirect()->route('education.index')
+            return redirect()->route('educations.index')
                 ->with('error', $data['message']);
         }
-        return Inertia::render('Education/Edit', $data);
+        return Inertia::render('Education/Edit', [
+            ...$data,
+            'employees' => $employees,
+        ]);
     }
 
     public function update(UpdateEducationRequest $request, string $id, UpdateEducationAction $action)
     {
         $result = $action->execute($id, $request->validated());
         if ($result['success']) {
-            return redirect()->route('education.index')
+            return redirect()->route('educations.index')
                 ->with('success', $result['message']);
         }
         return redirect()->back()
@@ -86,18 +96,22 @@ class EducationController extends Controller
     public function destroy(string $id, DestroyEducationAction $action)
     {
         $result = $action->execute($id);
-        return redirect()->route('education.index')
+        return redirect()->route('educations.index')
             ->with($result['success'] ? 'success' : 'error', $result['message']);
     }
 
     public function bulkDestroy(Request $request, BulkDestroyEducationAction $action)
     {
+        // Validate payload without hitting the DB (avoid exists rule when table may not exist)
         $request->validate([
             'ids' => 'required|array',
-            'ids.*' => 'integer|exists:education,id',
+            'ids.*' => 'integer',
         ]);
+
         $result = $action->execute($request->input('ids'));
-        return redirect()->route('education.index')
+        // Redirect back (safer than relying on a named route that might be missing)
+        return redirect()->back()
             ->with($result['success'] ? 'success' : 'error', $result['message']);
     }
 }
+

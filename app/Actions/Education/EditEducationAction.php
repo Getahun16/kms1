@@ -6,12 +6,19 @@ use App\Models\Education;
 
 class EditEducationAction
 {
-    public function execute(string $id)
+    public function execute(string $id): array
     {
-        $education = Education::find($id);
-        if (!$education) {
-            return ['success' => false, 'message' => 'Education not found.'];
+        try {
+            $education = Education::findOrFail($id);
+            return [
+                'success' => true,
+                'education' => $education,
+            ];
+        } catch (\Exception $e) {
+            return [
+                'success' => false,
+                'message' => $e->getMessage(),
+            ];
         }
-        return ['success' => true, 'education' => $education];
     }
 }

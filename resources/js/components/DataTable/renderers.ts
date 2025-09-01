@@ -284,3 +284,29 @@ export function createActionGroup(baseRoute: string, options: {
 
     return actions;
 }
+
+// Certification Image Renderer
+export function renderCertificationImage(image_url: string, alt = 'Certificate', size = 50) {
+    if (!image_url) return '-';
+    
+    return h('div', {
+        class: 'flex items-center justify-center',
+        style: `min-width:${size}px;min-height:${size}px;`
+    }, [
+        h('img', {
+            src: image_url,
+            alt,
+            class: 'transition-all duration-200 hover:scale-110',
+            style: `max-width:${size}px;max-height:${size}px;border-radius:4px;border:1px solid #eee;object-fit:cover;`,
+            loading: 'lazy',
+            onclick: () => window.open(image_url, '_blank'),
+            onerror: (e) => {
+                const target = e.target as HTMLImageElement;
+                console.error('Failed to load image:', image_url);
+                target.src = 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iODAiIGhlaWdodD0iODAiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PHJlY3Qgd2lkdGg9IjgwIiBoZWlnaHQ9IjgwIiBmaWxsPSIjZjVmNWY1IiAvPjx0ZXh0IHg9IjQwIiB5PSI0MCIgZm9udC1mYW1pbHk9IkFyaWFsIiBmb250LXNpemU9IjEyIiBmaWxsPSIjOTk5IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBhbGlnbm1lbnQtYmFzZWxpbmU9Im1pZGRsZSI+SW1hZ2UgTm90IEZvdW5kPC90ZXh0Pjwvc3ZnPg==';
+                target.classList.add('error-image');
+                target.style.opacity = '0.6';
+            }
+        })
+    ]);
+}

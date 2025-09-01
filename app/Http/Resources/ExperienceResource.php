@@ -22,9 +22,14 @@ class ExperienceResource extends JsonResource
             'start_date' => $this->start_date,
             'end_date' => $this->end_date,
             'responsibilities' => $this->responsibilities,
+            'employee' => $this->whenLoaded('employee', function() {
+                return [
+                    'id' => $this->employee_id,
+                    'first_name' => $this->employee->first_name ?? null,
+                    'last_name' => $this->employee->last_name ?? null,
+                ];
+            }),
             'duration' => $this->calculateDuration(),
-            'is_current' => $this->end_date === null,
-            'employee' => new EmployeeResource($this->whenLoaded('employee')),
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at,
         ];
